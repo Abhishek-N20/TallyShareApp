@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="32dp"
+    android:gravity="center"
+    android:background="#F7F9FC">
+
+    <!-- Logo Icon -->
+    <TextView
+        android:text="🔐"
+        android:textSize="48sp"
+        android:layout_marginBottom="8dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <!-- App Name -->
+    <TextView
+        android:text="TallyShare"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:textColor="#1E88E5"
+        android:layout_marginBottom="4dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <!-- Tagline -->
+    <TextView
+        android:text="Secure OTP Bridge"
+        android:textSize="14sp"
+        android:textColor="#666"
+        android:layout_marginBottom="32dp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+    <!-- Mobile -->
+    <EditText
+        android:id="@+id/etMobile"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:hint="Mobile number"
+        android:inputType="phone"
+        android:padding="16dp"
+        android:background="@drawable/input_bg"/>
+
+    <!-- OTP -->
+    <EditText
+        android:id="@+id/etOtp"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:hint="OTP"
+        android:inputType="numberPassword"
+        android:padding="16dp"
+        android:layout_marginTop="16dp"
+        android:background="@drawable/input_bg"/>
+
+    <!-- Login -->
+    <Button
+        android:id="@+id/btnLogin"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="LOGIN"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="28dp"
+        android:backgroundTint="#1E88E5"/>
+
+    <!-- Security note -->
+    <TextView
+        android:text="🔒 Your OTP is shared only after approval"
+        android:textSize="12sp"
+        android:textColor="#888"
+        android:layout_marginTop="24dp"
+        android:gravity="center"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"/>
+
+</LinearLayout>

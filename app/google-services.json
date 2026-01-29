@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "37092779059",
+    "project_id": "tallyshare-3df23",
+    "storage_bucket": "tallyshare-3df23.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:37092779059:android:51c8254587232dccaeaf46",
+        "android_client_info": {
+          "package_name": "com.example.otppush"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAJixfyiBowUMZTE-2JslTcPSVFmi4izxc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
