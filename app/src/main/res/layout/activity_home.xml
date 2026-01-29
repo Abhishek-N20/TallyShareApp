@@ -1,113 +1,139 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="24dp"
-    android:background="#FFFFFF">
+    android:background="#F5F7FB"
+    android:padding="20dp">
 
-    <!-- App title -->
+    <!-- App Title -->
     <TextView
         android:text="TallyShare"
-        android:textSize="22sp"
+        android:textSize="24sp"
         android:textStyle="bold"
-        android:textColor="#1F4E79"
+        android:textColor="#1F4CD8"
         android:layout_marginBottom="24dp"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content" />
 
-    <!-- Section title -->
-    <TextView
-        android:text="OTP Approval"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:textColor="#000000"
-        android:layout_marginBottom="16dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <!-- Request ID label -->
-    <TextView
-        android:text="Request ID"
-        android:textSize="13sp"
-        android:textColor="#666666"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <!-- Request ID value -->
-    <TextView
-        android:id="@+id/txtRequest"
-        android:text="No active request"
-        android:textSize="15sp"
-        android:textColor="#000000"
-        android:layout_marginBottom="20dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <!-- Purpose -->
-    <TextView
-        android:id="@+id/txtPurpose"
-        android:text="Waiting for OTP"
-        android:textSize="15sp"
-        android:textStyle="bold"
-        android:textColor="#1F4E79"
-        android:layout_marginBottom="6dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <!-- Reference -->
-    <TextView
-        android:id="@+id/txtReference"
-        android:text=""
-        android:textSize="13sp"
-        android:textColor="#666666"
-        android:layout_marginBottom="24dp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
-
-    <!-- OTP input -->
-    <EditText
-        android:id="@+id/etOtp"
+    <!-- Material Card -->
+    <com.google.android.material.card.MaterialCardView
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:hint="Enter verification code"
-        android:enabled="false"
-        android:inputType="number"
-        android:padding="12dp"
-        android:background="@android:drawable/edit_text"
-        android:layout_marginBottom="32dp" />
+        android:layout_height="wrap_content"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="10dp"
+        app:cardUseCompatPadding="true"
+        app:strokeWidth="1dp"
+        app:strokeColor="#E0E0E0">
 
-    <!-- Approve -->
-    <Button
-        android:id="@+id/btnApprove"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="Approve"
-        android:textAllCaps="false"
-        android:textColor="#FFFFFF"
-        android:enabled="false"
-        android:backgroundTint="#1F4E79" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="22dp">
 
-    <!-- Deny -->
-    <Button
-        android:id="@+id/btnDeny"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:text="Deny"
-        android:textAllCaps="false"
-        android:textColor="#1F4E79"
-        android:layout_marginTop="12dp"
-        android:enabled="false"
-        android:backgroundTint="#FFFFFF" />
+            <!-- Header -->
+            <TextView
+                android:text="OTP Approval"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="#000"
+                android:layout_marginBottom="12dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- Request ID -->
+            <TextView
+                android:id="@+id/txtRequestId"
+                android:text="Request ID: —"
+                android:textSize="12sp"
+                android:textColor="#777"
+                android:layout_marginBottom="16dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- Purpose -->
+            <TextView
+                android:text="Purpose"
+                android:textSize="13sp"
+                android:textColor="#888"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/txtPurpose"
+                android:text="GST Verification"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#000"
+                android:layout_marginBottom="12dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- Reference -->
+            <TextView
+                android:id="@+id/txtReference"
+                android:text="GST Portal Login"
+                android:textSize="14sp"
+                android:textColor="#555"
+                android:layout_marginBottom="22dp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+            <!-- OTP Field -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Enter OTP">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etOtp"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:inputType="number"
+                    android:textSize="20sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Approve -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnApprove"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="24dp"
+                android:text="Approve"
+                android:textAllCaps="false"
+                app:cornerRadius="14dp"
+                android:textSize="16sp"
+                android:backgroundTint="#1F4CD8"
+                android:textColor="#FFFFFF" />
+
+            <!-- Deny -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDeny"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="12dp"
+                android:text="Deny"
+                android:textAllCaps="false"
+                app:cornerRadius="14dp"
+                android:textSize="15sp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#D32F2F"
+                android:textColor="#D32F2F"
+                android:backgroundTint="#FFFFFF" />
+
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <!-- Footer -->
     <TextView
-        android:text="Only approved OTP will be shared with Tally"
+        android:text="Approve only if you initiated this request in Tally"
         android:textSize="12sp"
-        android:textColor="#777777"
-        android:layout_marginTop="24dp"
-        android:layout_width="wrap_content"
+        android:textColor="#888"
+        android:layout_marginTop="22dp"
+        android:gravity="center"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content" />
 
 </LinearLayout>

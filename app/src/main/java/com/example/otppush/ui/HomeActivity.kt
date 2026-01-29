@@ -26,7 +26,7 @@ class HomeActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
-        txtRequest = findViewById(R.id.txtRequest)
+        txtRequest = findViewById(R.id.txtRequestId)
         txtPurpose = findViewById(R.id.txtPurpose)
         txtReference = findViewById(R.id.txtReference)
         etOtp = findViewById(R.id.etOtp)
