@@ -1,6 +1,9 @@
 package com.example.otppush.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
@@ -26,11 +29,21 @@ class HomeActivity : AppCompatActivity() {
     private var requiresOtp = false
     private lateinit var mobile: String
 
+    // =====================================================
+    // RECEIVER FOR FOREGROUND PUSH
+    // =====================================================
+
+    private val otpReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            handleIntent(intent)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
-        // ---------------- Views ----------------
+        // Views
         txtStatus = findViewById(R.id.txtStatus)
         txtPurpose = findViewById(R.id.txtPurpose)
         txtReference = findViewById(R.id.txtReference)
@@ -42,24 +55,33 @@ class HomeActivity : AppCompatActivity() {
         mobile = getSharedPreferences("auth", MODE_PRIVATE)
             .getString("mobile", "") ?: ""
 
-        // default UI
         showNoRequestUI()
 
-        // handle notification data
+        // Handle launch from notification
         handleIntent(intent)
 
         btnApprove.setOnClickListener { approve() }
         btnDeny.setOnClickListener { deny() }
     }
 
-    // 🔥 Called when app already open and notification arrives
+    override fun onStart() {
+        super.onStart()
+        registerReceiver(otpReceiver, IntentFilter("OTP_REQUEST"))
+    }
+
+    override fun onStop() {
+        super.onStop()
+        unregisterReceiver(otpReceiver)
+    }
+
+    // ✅ MUST NOT BE NULLABLE
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
     // =====================================================
-    // HANDLE REQUEST FROM PUSH
+    // HANDLE REQUEST
     // =====================================================
 
     private fun handleIntent(intent: Intent?) {
@@ -69,11 +91,11 @@ class HomeActivity : AppCompatActivity() {
         requestId = id
         requiresOtp = intent.getBooleanExtra("requiresOtp", false)
 
-        val purpose = intent.getStringExtra("purpose") ?: "Approval Request"
-        val reference = intent.getStringExtra("reference") ?: ""
+        txtPurpose.text =
+            intent.getStringExtra("purpose") ?: "Approval Request"
 
-        txtPurpose.text = purpose
-        txtReference.text = reference
+        txtReference.text =
+            intent.getStringExtra("reference") ?: ""
 
         txtStatus.text = "PENDING"
         txtStatus.setBackgroundColor(Color.parseColor("#F9A825"))
@@ -104,10 +126,7 @@ class HomeActivity : AppCompatActivity() {
                     )
                 )
 
-                txtStatus.text = "APPROVED"
-                txtStatus.setBackgroundColor(Color.parseColor("#2E7D32"))
-
-                clearRequest()
+                showResultThenReset("APPROVED")
 
             } catch (e: Exception) {
                 Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
@@ -120,7 +139,6 @@ class HomeActivity : AppCompatActivity() {
     // =====================================================
 
     private fun deny() {
-
         lifecycleScope.launch {
             try {
                 ApiClient.api.submitOtp(
@@ -132,10 +150,7 @@ class HomeActivity : AppCompatActivity() {
                     )
                 )
 
-                txtStatus.text = "DENIED"
-                txtStatus.setBackgroundColor(Color.parseColor("#C62828"))
-
-                clearRequest()
+                showResultThenReset("DENIED")
 
             } catch (e: Exception) {
                 Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
@@ -144,16 +159,40 @@ class HomeActivity : AppCompatActivity() {
     }
 
     // =====================================================
-    // RESET UI
+    // ANIMATION + RESET
     // =====================================================
 
-    private fun clearRequest() {
-        requestId = null
-        etOtp.setText("")
-        actionButtons.visibility = View.GONE
+    private fun showResultThenReset(result: String) {
+
+        txtStatus.text = result
+        txtStatus.setBackgroundColor(
+            if (result == "APPROVED")
+                Color.parseColor("#2E7D32")
+            else
+                Color.parseColor("#C62828")
+        )
+
+        actionButtons.animate()
+            .alpha(0f)
+            .setDuration(300)
+            .withEndAction {
+                actionButtons.visibility = View.GONE
+                actionButtons.alpha = 1f
+
+                actionButtons.postDelayed({
+                    showNoRequestUI()
+                }, 900)
+            }
+            .start()
     }
 
+    // =====================================================
+    // EMPTY STATE
+    // =====================================================
+
     private fun showNoRequestUI() {
+        requestId = null
+        etOtp.setText("")
         txtStatus.text = "No pending requests"
         txtStatus.setBackgroundColor(Color.GRAY)
         txtPurpose.text = "—"
