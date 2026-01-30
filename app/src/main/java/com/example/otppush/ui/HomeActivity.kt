@@ -2,6 +2,7 @@ package com.example.otppush.ui
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -12,23 +13,24 @@ import kotlinx.coroutines.launch
 
 class HomeActivity : AppCompatActivity() {
 
-    private lateinit var txtRequest: TextView
     private lateinit var txtPurpose: TextView
     private lateinit var txtReference: TextView
+    private lateinit var otpLayout: LinearLayout
     private lateinit var etOtp: EditText
     private lateinit var btnApprove: Button
     private lateinit var btnDeny: Button
 
     private var requestId: String? = null
+    private var requiresOtp = false
     private lateinit var mobile: String
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
-        txtRequest = findViewById(R.id.txtRequestId)
         txtPurpose = findViewById(R.id.txtPurpose)
         txtReference = findViewById(R.id.txtReference)
+        otpLayout = findViewById(R.id.otpLayout)
         etOtp = findViewById(R.id.etOtp)
         btnApprove = findViewById(R.id.btnApprove)
         btnDeny = findViewById(R.id.btnDeny)
@@ -36,67 +38,72 @@ class HomeActivity : AppCompatActivity() {
         mobile = getSharedPreferences("auth", MODE_PRIVATE)
             .getString("mobile", "") ?: ""
 
+        showNoRequest()
+
         handleIntent(intent)
 
         btnApprove.setOnClickListener { submit("APPROVE") }
         btnDeny.setOnClickListener { submit("DENY") }
     }
 
+    // ✅ THIS NOW OVERRIDES CORRECTLY
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent?) {
+    private fun handleIntent(intent: Intent) {
 
-        requestId = intent?.getStringExtra("requestId")
-        val purpose = intent?.getStringExtra("purpose")
-        val reference = intent?.getStringExtra("reference")
+        val id = intent.getStringExtra("requestId") ?: return
 
-        if (requestId == null) {
-            reset()
-            return
-        }
+        requestId = id
+        requiresOtp = intent.getBooleanExtra("requiresOtp", false)
 
-        txtRequest.text = requestId
-        txtPurpose.text = purpose ?: "OTP Approval"
-        txtReference.text = reference ?: ""
+        txtPurpose.text = intent.getStringExtra("purpose") ?: "Approval"
+        txtReference.text = intent.getStringExtra("reference") ?: ""
 
-        etOtp.isEnabled = true
+        otpLayout.visibility = if (requiresOtp) View.VISIBLE else View.GONE
+
         btnApprove.isEnabled = true
         btnDeny.isEnabled = true
     }
 
     private fun submit(action: String) {
 
-        val otp = etOtp.text.toString().trim()
-
-        if (action == "APPROVE" && otp.isEmpty()) {
+        if (requiresOtp && etOtp.text.isEmpty()) {
             Toast.makeText(this, "Enter OTP", Toast.LENGTH_SHORT).show()
             return
         }
 
         lifecycleScope.launch {
-            ApiClient.api.submitOtp(
-                OtpSubmitRequest(
-                    mobile,
-                    requestId!!,
-                    if (action == "APPROVE") otp else "",
-                    action
+            try {
+                ApiClient.api.submitOtp(
+                    OtpSubmitRequest(
+                        mobile = mobile,
+                        requestId = requestId!!,
+                        otp = if (requiresOtp) etOtp.text.toString() else "",
+                        action = action
+                    )
                 )
-            )
 
-            Toast.makeText(this@HomeActivity, "Submitted", Toast.LENGTH_SHORT).show()
-            reset()
+                Toast.makeText(this@HomeActivity, "$action successful", Toast.LENGTH_SHORT).show()
+                showNoRequest()
+
+            } catch (_: Exception) {
+                Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
-    private fun reset() {
-        txtRequest.text = "No active request"
-        txtPurpose.text = "Waiting for OTP"
+    private fun showNoRequest() {
+        requestId = null
+        requiresOtp = false
+
+        txtPurpose.text = "No pending requests"
         txtReference.text = ""
         etOtp.setText("")
-        etOtp.isEnabled = false
+        otpLayout.visibility = View.GONE
+
         btnApprove.isEnabled = false
         btnDeny.isEnabled = false
     }
