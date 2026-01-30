@@ -54,14 +54,15 @@
         android:inputType="numberPassword"
         android:padding="16dp"
         android:layout_marginTop="16dp"
-        android:background="@drawable/input_bg"/>
+        android:background="@drawable/input_bg"
+        android:visibility="gone" />
 
     <!-- Login -->
     <Button
         android:id="@+id/btnLogin"
         android:layout_width="match_parent"
         android:layout_height="56dp"
-        android:text="LOGIN"
+        android:text="CONNECT"
         android:textAllCaps="false"
         android:textSize="16sp"
         android:textColor="#FFFFFF"
