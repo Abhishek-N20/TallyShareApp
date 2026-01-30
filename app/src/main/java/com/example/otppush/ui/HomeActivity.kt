@@ -1,9 +1,15 @@
 package com.example.otppush.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.os.Bundle
 import android.view.View
-import android.widget.*
+import android.widget.Button
+import android.widget.EditText
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.example.otppush.R
@@ -15,7 +21,6 @@ class HomeActivity : AppCompatActivity() {
 
     private lateinit var txtPurpose: TextView
     private lateinit var txtReference: TextView
-    private lateinit var otpLayout: LinearLayout
     private lateinit var etOtp: EditText
     private lateinit var btnApprove: Button
     private lateinit var btnDeny: Button
@@ -24,13 +29,19 @@ class HomeActivity : AppCompatActivity() {
     private var requiresOtp = false
     private lateinit var mobile: String
 
+    // 🔔 Refresh screen even when app already open
+    private val otpReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            loadRequest(intent)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
 
         txtPurpose = findViewById(R.id.txtPurpose)
         txtReference = findViewById(R.id.txtReference)
-        otpLayout = findViewById(R.id.otpLayout)
         etOtp = findViewById(R.id.etOtp)
         btnApprove = findViewById(R.id.btnApprove)
         btnDeny = findViewById(R.id.btnDeny)
@@ -38,39 +49,64 @@ class HomeActivity : AppCompatActivity() {
         mobile = getSharedPreferences("auth", MODE_PRIVATE)
             .getString("mobile", "") ?: ""
 
-        showNoRequest()
-
-        handleIntent(intent)
+        // Load if opened via notification
+        loadRequest(intent)
 
         btnApprove.setOnClickListener { submit("APPROVE") }
         btnDeny.setOnClickListener { submit("DENY") }
+
+        // listen when notification arrives without clicking
+        registerReceiver(
+            otpReceiver,
+            IntentFilter("OTP_NEW_REQUEST"),
+            RECEIVER_NOT_EXPORTED
+        )
     }
 
-    // ✅ THIS NOW OVERRIDES CORRECTLY
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleIntent(intent)
-    }
+    private fun loadRequest(intent: Intent?) {
 
-    private fun handleIntent(intent: Intent) {
+        val id = intent?.getStringExtra("requestId")
 
-        val id = intent.getStringExtra("requestId") ?: return
+        if (id == null) {
+            showEmpty()
+            return
+        }
 
         requestId = id
         requiresOtp = intent.getBooleanExtra("requiresOtp", false)
 
-        txtPurpose.text = intent.getStringExtra("purpose") ?: "Approval"
-        txtReference.text = intent.getStringExtra("reference") ?: ""
+        txtPurpose.text =
+            intent.getStringExtra("purpose") ?: "Approval Request"
 
-        otpLayout.visibility = if (requiresOtp) View.VISIBLE else View.GONE
+        txtReference.text =
+            intent.getStringExtra("reference") ?: ""
+
+        etOtp.visibility = if (requiresOtp) View.VISIBLE else View.GONE
 
         btnApprove.isEnabled = true
         btnDeny.isEnabled = true
     }
 
+    private fun showEmpty() {
+        requestId = null
+        txtPurpose.text = "No pending requests"
+        txtReference.text = ""
+        etOtp.setText("")
+        etOtp.visibility = View.GONE
+
+        btnApprove.isEnabled = false
+        btnDeny.isEnabled = false
+    }
+
     private fun submit(action: String) {
 
-        if (requiresOtp && etOtp.text.isEmpty()) {
+        if (requestId == null) return
+
+        val otp =
+            if (requiresOtp) etOtp.text.toString().trim()
+            else ""
+
+        if (requiresOtp && otp.isEmpty()) {
             Toast.makeText(this, "Enter OTP", Toast.LENGTH_SHORT).show()
             return
         }
@@ -81,30 +117,31 @@ class HomeActivity : AppCompatActivity() {
                     OtpSubmitRequest(
                         mobile = mobile,
                         requestId = requestId!!,
-                        otp = if (requiresOtp) etOtp.text.toString() else "",
+                        otp = otp,
                         action = action
                     )
                 )
 
-                Toast.makeText(this@HomeActivity, "$action successful", Toast.LENGTH_SHORT).show()
-                showNoRequest()
+                Toast.makeText(
+                    this@HomeActivity,
+                    "Request $action successful",
+                    Toast.LENGTH_SHORT
+                ).show()
 
-            } catch (_: Exception) {
-                Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
+                showEmpty()
+
+            } catch (e: Exception) {
+                Toast.makeText(
+                    this@HomeActivity,
+                    "Server not reachable",
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
 
-    private fun showNoRequest() {
-        requestId = null
-        requiresOtp = false
-
-        txtPurpose.text = "No pending requests"
-        txtReference.text = ""
-        etOtp.setText("")
-        otpLayout.visibility = View.GONE
-
-        btnApprove.isEnabled = false
-        btnDeny.isEnabled = false
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(otpReceiver)
     }
 }
