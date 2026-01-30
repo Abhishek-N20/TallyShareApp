@@ -12,30 +12,41 @@ class PushService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
 
-        // ---------- Send broadcast to open app ----------
-        val broadcastIntent = Intent("OTP_REQUEST").apply {
-            putExtra("requestId", message.data["requestId"])
-            putExtra("purpose", message.data["purpose"])
-            putExtra("reference", message.data["reference"])
-            putExtra("requiresOtp", message.data["requiresOtp"] == "true")
-        }
+        val requestId = message.data["requestId"]
+        val purpose = message.data["purpose"]
+        val reference = message.data["reference"]
+        val requiresOtp = message.data["requiresOtp"] == "true"
+        val expiresAt = message.data["expiresAt"]?.toLongOrNull() ?: 0L
 
+        // 🔥 Broadcast (app already open)
+        val broadcastIntent = Intent("OTP_REQUEST").apply {
+            putExtra("requestId", requestId)
+            putExtra("purpose", purpose)
+            putExtra("reference", reference)
+            putExtra("requiresOtp", requiresOtp)
+            putExtra("expiresAt", expiresAt)
+        }
         sendBroadcast(broadcastIntent)
 
-        // ---------- Show notification ----------
-        showNotification(message.data)
+        // 🔔 Notification
+        showNotification(requestId, purpose, reference, requiresOtp, expiresAt)
     }
 
-    private fun showNotification(data: Map<String, String>) {
+    private fun showNotification(
+        requestId: String?,
+        purpose: String?,
+        reference: String?,
+        requiresOtp: Boolean,
+        expiresAt: Long
+    ) {
 
         val intent = Intent(this, HomeActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtras(Bundle().apply {
-                putString("requestId", data["requestId"])
-                putString("purpose", data["purpose"])
-                putString("reference", data["reference"])
-                putBoolean("requiresOtp", data["requiresOtp"] == "true")
-            })
+            putExtra("requestId", requestId)
+            putExtra("purpose", purpose)
+            putExtra("reference", reference)
+            putExtra("requiresOtp", requiresOtp)
+            putExtra("expiresAt", expiresAt)
         }
 
         val pendingIntent = PendingIntent.getActivity(
@@ -70,3 +81,4 @@ class PushService : FirebaseMessagingService() {
         manager.notify(System.currentTimeMillis().toInt(), notification)
     }
 }
+

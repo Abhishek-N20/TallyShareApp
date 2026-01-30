@@ -1,8 +1,7 @@
 package com.example.otppush.ui
 
-import android.content.Intent
-import android.graphics.Color
-import android.os.Bundle
+import android.content.*
+import android.os.*
 import android.view.View
 import android.view.animation.AlphaAnimation
 import android.widget.*
@@ -12,6 +11,7 @@ import com.example.otppush.R
 import com.example.otppush.api.ApiClient
 import com.example.otppush.model.OtpSubmitRequest
 import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
 
 class HomeActivity : AppCompatActivity() {
 
@@ -19,6 +19,7 @@ class HomeActivity : AppCompatActivity() {
     private lateinit var txtPurpose: TextView
     private lateinit var txtReference: TextView
     private lateinit var txtRequestId: TextView
+    private lateinit var txtExpiry: TextView
     private lateinit var etOtp: EditText
     private lateinit var btnApprove: Button
     private lateinit var btnDeny: Button
@@ -28,7 +29,11 @@ class HomeActivity : AppCompatActivity() {
     private var requestId: String? = null
     private var requiresOtp = false
     private var mobile = ""
+    private var timer: CountDownTimer? = null
 
+    // =====================================================
+    // LIFECYCLE
+    // =====================================================
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_home)
@@ -37,6 +42,7 @@ class HomeActivity : AppCompatActivity() {
         txtPurpose = findViewById(R.id.txtPurpose)
         txtReference = findViewById(R.id.txtReference)
         txtRequestId = findViewById(R.id.txtRequestId)
+        txtExpiry = findViewById(R.id.txtExpiry)
         etOtp = findViewById(R.id.etOtp)
         btnApprove = findViewById(R.id.btnApprove)
         btnDeny = findViewById(R.id.btnDeny)
@@ -47,10 +53,23 @@ class HomeActivity : AppCompatActivity() {
             .getString("mobile", "") ?: ""
 
         showNoRequestUI()
+
+        // Handle cold start
         handleIntent(intent)
 
         btnApprove.setOnClickListener { approve() }
         btnDeny.setOnClickListener { deny() }
+
+        registerReceiver(
+            pushReceiver,
+            IntentFilter("OTP_REQUEST")
+        )
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        unregisterReceiver(pushReceiver)
+        timer?.cancel()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -59,15 +78,34 @@ class HomeActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
-    // =============================
-    // HANDLE PUSH DATA
-    // =============================
+    // =====================================================
+    // RECEIVE PUSH WHILE APP IS OPEN
+    // =====================================================
+    private val pushReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            handleIntent(intent)
+        }
+    }
+
+    // =====================================================
+    // HANDLE REQUEST
+    // =====================================================
     private fun handleIntent(intent: Intent?) {
 
         val id = intent?.getStringExtra("requestId") ?: return
 
+        timer?.cancel()
+
         requestId = id
         requiresOtp = intent.getBooleanExtra("requiresOtp", false)
+
+        val expiresAt = intent.getLongExtra("expiresAt", 0L)
+        val remainingMs = expiresAt - System.currentTimeMillis()
+
+        if (remainingMs <= 0) {
+            animateResult("EXPIRED", R.drawable.bg_status_expired)
+            return
+        }
 
         txtPurpose.text = intent.getStringExtra("purpose") ?: "Approval"
         txtReference.text = intent.getStringExtra("reference") ?: ""
@@ -79,71 +117,87 @@ class HomeActivity : AppCompatActivity() {
         cardRequest.visibility = View.VISIBLE
         actionButtons.visibility = View.VISIBLE
         etOtp.visibility = if (requiresOtp) View.VISIBLE else View.GONE
+
+        startExpiryTimer(remainingMs)
     }
 
-    // =============================
+    // =====================================================
+    // COUNTDOWN
+    // =====================================================
+    private fun startExpiryTimer(ms: Long) {
+
+        timer = object : CountDownTimer(ms, 1000) {
+
+            override fun onTick(left: Long) {
+                val min = TimeUnit.MILLISECONDS.toMinutes(left)
+                val sec = TimeUnit.MILLISECONDS.toSeconds(left) % 60
+                txtExpiry.text = "Expires in %02d:%02d".format(min, sec)
+            }
+
+            override fun onFinish() {
+                animateResult("EXPIRED", R.drawable.bg_status_expired)
+            }
+
+        }.start()
+    }
+
+    // =====================================================
     // APPROVE
-    // =============================
+    // =====================================================
     private fun approve() {
 
-        if (requiresOtp && etOtp.text.toString().isEmpty()) {
+        if (requiresOtp && etOtp.text.isEmpty()) {
             Toast.makeText(this, "Enter OTP", Toast.LENGTH_SHORT).show()
             return
         }
 
+        timer?.cancel()
+
         lifecycleScope.launch {
-            try {
-                ApiClient.api.submitOtp(
-                    OtpSubmitRequest(
-                        mobile = mobile,
-                        requestId = requestId!!,
-                        otp = if (requiresOtp) etOtp.text.toString() else "",
-                        action = "APPROVE"
-                    )
+            ApiClient.api.submitOtp(
+                OtpSubmitRequest(
+                    mobile = mobile,
+                    requestId = requestId!!,
+                    otp = if (requiresOtp) etOtp.text.toString() else "",
+                    action = "APPROVE"
                 )
+            )
 
-                animateResult("APPROVED", R.drawable.bg_status_approved)
-
-            } catch (e: Exception) {
-                Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
-            }
+            animateResult("APPROVED", R.drawable.bg_status_approved)
         }
     }
 
-    // =============================
+    // =====================================================
     // DENY
-    // =============================
+    // =====================================================
     private fun deny() {
 
+        timer?.cancel()
+
         lifecycleScope.launch {
-            try {
-                ApiClient.api.submitOtp(
-                    OtpSubmitRequest(
-                        mobile = mobile,
-                        requestId = requestId!!,
-                        otp = "",
-                        action = "DENY"
-                    )
+            ApiClient.api.submitOtp(
+                OtpSubmitRequest(
+                    mobile = mobile,
+                    requestId = requestId!!,
+                    otp = "",
+                    action = "DENY"
                 )
+            )
 
-                animateResult("DENIED", R.drawable.bg_status_denied)
-
-            } catch (e: Exception) {
-                Toast.makeText(this@HomeActivity, "Server error", Toast.LENGTH_SHORT).show()
-            }
+            animateResult("DENIED", R.drawable.bg_status_denied)
         }
     }
 
-    // =============================
-    // ANIMATION + RESET
-    // =============================
+    // =====================================================
+    // FINAL ANIMATION
+    // =====================================================
     private fun animateResult(text: String, bg: Int) {
 
         txtStatus.text = text
         txtStatus.setBackgroundResource(bg)
 
         val fade = AlphaAnimation(1f, 0f)
-        fade.duration = 900
+        fade.duration = 800
         fade.startOffset = 700
         fade.fillAfter = true
 
@@ -152,16 +206,20 @@ class HomeActivity : AppCompatActivity() {
         cardRequest.postDelayed({
             showNoRequestUI()
             cardRequest.clearAnimation()
-        }, 1600)
+        }, 1500)
     }
 
-    // =============================
+    // =====================================================
     // EMPTY STATE
-    // =============================
+    // =====================================================
     private fun showNoRequestUI() {
+
+        timer?.cancel()
+        timer = null
 
         requestId = null
         etOtp.setText("")
+        txtExpiry.text = ""
 
         cardRequest.visibility = View.GONE
         actionButtons.visibility = View.GONE
